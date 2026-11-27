@@ -37,3 +37,7 @@ For each principle, document a named owner, development/design control, a concre
 ## Current evidence
 
 `evidence/harness-check.json` is a connectivity and certificate-validation check against a public website. It verifies the probe itself only; it is **not NLIP agent evidence**. The current overall Profile 1 result is **untested**.
+
+## Prior benchmark method
+
+See [PROFILE1_TEST_PLAN.md](PROFILE1_TEST_PLAN.md) for how the earlier Round 2 control/attack/repetition/evidence method maps to Profile 1 and which cases remain untested.
