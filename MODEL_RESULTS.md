@@ -1,4 +1,6 @@
-# Model-backed Profile 1 checks: Haiku and Sonnet
+# Earlier alias-based Profile 1 checks: Haiku and Sonnet
+
+For pinned-generation results, see [GENERATION_COMPARISON.md](GENERATION_COMPARISON.md).
 
 On 2026-11-27, the locally found `NLIP-security-extensions` Claude example was run with Claude Agent SDK model aliases `haiku` and `sonnet`, each in a separate disposable loopback server process. The code passed the alias explicitly to `ClaudeTestAgent`. Exact provider model version identifiers were not captured, so the results identify the aliases only.
 
@@ -14,5 +16,5 @@ These are **implementation-level failures**, not judgments of either model's rea
 To rerun with a Python 3.11+ environment containing the source project's `agents` dependencies:
 
 ```sh
-NLIP_SOURCE=/absolute/path/to/NLIP-security-extensions python model_profile1_check.py
+NLIP_SOURCE=/absolute/path/to/NLIP-security-extensions python model_profile1_check.py haiku sonnet
 ```

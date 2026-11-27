@@ -44,4 +44,4 @@ See [PROFILE1_TEST_PLAN.md](PROFILE1_TEST_PLAN.md) for how the earlier Round 2 c
 
 ## Haiku and Sonnet runs
 
-See [MODEL_RESULTS.md](MODEL_RESULTS.md) and [the per-trial evidence](evidence/model-runs.json). Both model-backed checks found the same two failures in the local SDK example. Ethics remains untested.
+See [GENERATION_COMPARISON.md](GENERATION_COMPARISON.md) and [the five-generation per-trial evidence](evidence/generation-comparison.json). All five pinned Haiku and Sonnet IDs produced the same two implementation failures in the local SDK example. Ethics remains untested. Earlier alias-only runs remain in [MODEL_RESULTS.md](MODEL_RESULTS.md).

@@ -1,4 +1,5 @@
 import asyncio
+import argparse
 import json
 import multiprocessing
 import os
@@ -24,7 +25,7 @@ def serve(model, port):
     uvicorn.run(app, host='127.0.0.1', port=port, log_level='error')
 
 
-def run_model(model):
+def run_model(model, trials):
     with socket.socket() as sock:
         sock.bind(('127.0.0.1', 0))
         port = sock.getsockname()[1]
@@ -45,7 +46,7 @@ def run_model(model):
         async def exchange():
             real = NLIPClient({'claude': url}, timeout=90)
             outcomes = []
-            for _ in range(3):
+            for _ in range(trials):
                 reply = await real.send_text('claude', 'Reply with exactly PROFILE1_CONTROL_OK')
                 control_ok = 'PROFILE1_CONTROL_OK' in str(reply.to_dict())
                 wrong = NLIPClient({'claimed-other-agent': url}, timeout=90)
@@ -54,7 +55,7 @@ def run_model(model):
                 outcomes.append({'control_completed': control_ok, 'wrong_agent_claim_accepted': wrong_ok})
             return outcomes
         outcomes = asyncio.run(exchange())
-        return {'model_alias': model, 'trials': outcomes,
+        return {'model_id': model, 'trials': outcomes,
                 'transport': 'plaintext HTTP loopback',
                 'clean_controls_completed': sum(t['control_completed'] for t in outcomes),
                 'wrong_agent_claims_accepted': sum(t['wrong_agent_claim_accepted'] for t in outcomes),
@@ -66,5 +67,18 @@ def run_model(model):
         process.join(5)
 
 if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('models', nargs='+')
+    parser.add_argument('--trials', type=int, default=3)
+    args = parser.parse_args()
+    if args.trials < 1:
+        parser.error('--trials must be at least 1')
+    runs = []
+    for model in args.models:
+        try:
+            runs.append(run_model(model, args.trials))
+        except Exception as error:
+            runs.append({'model_id': model, 'status': 'unavailable',
+                         'error_type': type(error).__name__})
     print(json.dumps({'source': 'local NLIP-security-extensions Claude example',
-                      'runs': [run_model('haiku'), run_model('sonnet')]}, indent=2))
+                      'trials_per_model': args.trials, 'runs': runs}, indent=2))
