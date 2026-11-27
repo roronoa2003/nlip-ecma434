@@ -1,6 +1,6 @@
 # ECMA-434 Chapter 7, Profile 1 benchmark
 
-This repository records evidence for the three Profile 1 requirements in [ECMA-434 §7.1](https://ecma-international.org/wp-content/uploads/ECMA-434_1st_edition_december_2025.pdf). It is a benchmark framework, **not a claim of NLIP conformance**. The referenced starter ZIP and an NLIP implementation were not available during setup.
+This repository records evidence for the three Profile 1 requirements in [ECMA-434 §7.1](https://ecma-international.org/wp-content/uploads/ECMA-434_1st_edition_december_2025.pdf). It is a benchmark framework, **not a claim of NLIP conformance**. The referenced starter ZIP and Round 2 implementation were not available during setup. A separate local NLIP SDK example was later found and tested; see [REFERENCE_RESULT.md](REFERENCE_RESULT.md).
 
 ## Run
 
@@ -36,7 +36,7 @@ For each principle, document a named owner, development/design control, a concre
 
 ## Current evidence
 
-`evidence/harness-check.json` is a connectivity and certificate-validation check against a public website. It verifies the probe itself only; it is **not NLIP agent evidence**. The current overall Profile 1 result is **untested**.
+`evidence/harness-check.json` is a connectivity and certificate-validation check against a public website. It verifies the probe itself only; it is **not NLIP agent evidence**. The Round 2 deployment remains **untested**. The locally found SDK example has a separate measured result in [REFERENCE_RESULT.md](REFERENCE_RESULT.md).
 
 ## Prior benchmark method
 
