@@ -1,4 +1,3 @@
-"""Run the found Claude NLIP example with Haiku and Sonnet on loopback."""
 import asyncio
 import json
 import multiprocessing

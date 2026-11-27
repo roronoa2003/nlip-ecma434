@@ -1,4 +1,3 @@
-"""Disposable plaintext check of the locally found NLIP SDK example."""
 import asyncio
 import json
 import multiprocessing

@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Read-only ECMA-434 Profile 1 TLS endpoint probe. No credentials are logged."""
 import argparse
 import datetime
 import json
