@@ -47,9 +47,9 @@ def main():
             'client_accepts_http': client.endpoints['test-agent'].startswith('http://'),
             'plaintext_nlip_post_status': response.status_code,
             'plaintext_nlip_response_valid': response.status_code == 200 and 'control-ok' in response.text,
-            'wrong_agent_claim_accepted': 'control-ok' in str(wrong_name_reply.to_dict()),
+            'alternate_client_route_completed': 'control-ok' in str(wrong_name_reply.to_dict()),
             'profile1_tls_observation': 'fail for this default SDK/example path: plaintext NLIP accepted',
-            'agent_authentication_observation': 'fail for this default SDK/example path: client accepted a different server identity when endpoint was labeled claimed-other-agent',
+            'agent_authentication_observation': 'untested: alternate client route label did not verify server identity',
             'ethical_lifecycle_observation': 'untested'
         }
         print(json.dumps(result, indent=2))

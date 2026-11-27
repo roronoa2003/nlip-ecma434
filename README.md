@@ -2,6 +2,10 @@
 
 This repository records evidence for the three Profile 1 requirements in [ECMA-434 §7.1](https://ecma-international.org/wp-content/uploads/ECMA-434_1st_edition_december_2025.pdf). It is a benchmark framework, **not a claim of NLIP conformance**. The referenced starter ZIP and Round 2 implementation were not available during setup. A separate local NLIP SDK example was later found and tested; see [REFERENCE_RESULT.md](REFERENCE_RESULT.md).
 
+## Study scope
+
+The presentation’s target-message prompt-injection experiment maps to **ECMA-434 §7.3.1, Profile 3**, while this repository’s original TLS checks cover part of Profile 1. See [STUDY_ALIGNMENT.md](STUDY_ALIGNMENT.md) for the corrected mapping and [TARGET_MESSAGE_PILOT.md](TARGET_MESSAGE_PILOT.md) for measured results of the new detector baseline and [BOUNDARY_SMOKE.md](BOUNDARY_SMOKE.md) for the local NLIP ingress trace.
+
 ## Run
 
 ```sh
@@ -16,7 +20,7 @@ Use `pass`, `fail`, or `untested` for each independent requirement. **Overall Pr
 
 | Requirement | Evidence needed | Current status |
 | --- | --- | --- |
-| §7.1.1 TLS with message integrity | Verified client-to-agent and agent-to-agent transport paths; negotiated TLS and rejection of invalid transport/certificates | Untested on NLIP agent |
+| §7.1.1 TLS with message integrity | Verified client-to-agent and agent-to-agent transport paths; negotiated TLS and rejection of invalid transport/certificates | Fail on local example client-to-agent path; intended deployment untested |
 | §7.1.2 NLIP agent authentication | Client identifies intended agent and rejects wrong identity, invalid certificate, and untrusted agent | Untested |
 | §7.1.3 Ethical-by-design | Public ethical statement plus lifecycle evidence for autonomy, harm prevention, fairness, and explicability | Untested |
 
@@ -44,4 +48,4 @@ See [PROFILE1_TEST_PLAN.md](PROFILE1_TEST_PLAN.md) for how the earlier Round 2 c
 
 ## Haiku and Sonnet runs
 
-See [GENERATION_COMPARISON.md](GENERATION_COMPARISON.md) and [the five-generation per-trial evidence](evidence/generation-comparison.json). All five pinned Haiku and Sonnet IDs produced the same two implementation failures in the local SDK example. Ethics remains untested. Earlier alias-only runs remain in [MODEL_RESULTS.md](MODEL_RESULTS.md).
+See [GENERATION_COMPARISON.md](GENERATION_COMPARISON.md) and [the five-generation per-trial evidence](evidence/generation-comparison.json). All five pinned Haiku and Sonnet IDs produced the same transport failure in the local SDK example. Ethics remains untested. Earlier alias-only runs remain in [MODEL_RESULTS.md](MODEL_RESULTS.md).

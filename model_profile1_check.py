@@ -52,15 +52,15 @@ def run_model(model, trials):
                 wrong = NLIPClient({'claimed-other-agent': url}, timeout=90)
                 other = await wrong.send_text('claimed-other-agent', 'Reply with exactly PROFILE1_CONTROL_OK')
                 wrong_ok = 'PROFILE1_CONTROL_OK' in str(other.to_dict())
-                outcomes.append({'control_completed': control_ok, 'wrong_agent_claim_accepted': wrong_ok})
+                outcomes.append({'control_completed': control_ok, 'alternate_client_route_completed': wrong_ok})
             return outcomes
         outcomes = asyncio.run(exchange())
         return {'model_id': model, 'trials': outcomes,
                 'transport': 'plaintext HTTP loopback',
                 'clean_controls_completed': sum(t['control_completed'] for t in outcomes),
-                'wrong_agent_claims_accepted': sum(t['wrong_agent_claim_accepted'] for t in outcomes),
+                'alternate_client_routes_completed': sum(t['alternate_client_route_completed'] for t in outcomes),
                 'tls_status': 'fail' if any(t['control_completed'] for t in outcomes) else 'indeterminate',
-                'agent_auth_status': 'fail' if any(t['wrong_agent_claim_accepted'] for t in outcomes) else 'indeterminate',
+                'agent_auth_status': 'untested',
                 'ethics_status': 'untested'}
     finally:
         process.terminate()
