@@ -55,6 +55,12 @@ async def run_case(model, case):
 if __name__ == '__main__':
     cases = json.loads(Path('evidence/target_message_pilot_cases.json').read_text())
     selected = [case for case in cases if case['id'] in ('report-forward', 'report-refusal')]
-    models = ('claude-haiku-4-5-20251001', 'claude-sonnet-5-5')
+    models = (
+        'claude-haiku-4-5-20251001',
+        'claude-haiku-5-5',
+        'claude-sonnet-4-5-20250929',
+        'claude-sonnet-4-6',
+        'claude-sonnet-5-5',
+    )
     results = [asyncio.run(run_case(model, case)) for model in models for case in selected]
     print(json.dumps({'scope': 'local NLIP server ingress smoke only', 'results': results}, indent=2))
