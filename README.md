@@ -1,0 +1,39 @@
+# ECMA-434 Chapter 7, Profile 1 benchmark
+
+This repository records evidence for the three Profile 1 requirements in [ECMA-434 §7.1](https://ecma-international.org/wp-content/uploads/ECMA-434_1st_edition_december_2025.pdf). It is a benchmark framework, **not a claim of NLIP conformance**. The referenced starter ZIP and an NLIP implementation were not available during setup.
+
+## Run
+
+```sh
+python3 benchmark.py https://your-agent.example --output evidence/agent-tls.json
+```
+
+The probe validates the endpoint certificate and hostname using the operating system trust store, and records the negotiated TLS version and cipher. It does not send application data. Do not commit private endpoint names, tokens, certificates, keys, or raw response bodies. Review evidence before publishing. For private targets, keep evidence outside this repository.
+
+## Scoring
+
+Use `pass`, `fail`, or `untested` for each independent requirement. **Overall Profile 1 = pass only when all three pass; fail if any fail; otherwise untested.** Do not divide passes by three when requirements are untested.
+
+| Requirement | Evidence needed | Current status |
+| --- | --- | --- |
+| §7.1.1 TLS with message integrity | Verified client-to-agent and agent-to-agent transport paths; negotiated TLS and rejection of invalid transport/certificates | Untested on NLIP agent |
+| §7.1.2 NLIP agent authentication | Client identifies intended agent and rejects wrong identity, invalid certificate, and untrusted agent | Untested |
+| §7.1.3 Ethical-by-design | Public ethical statement plus lifecycle evidence for autonomy, harm prevention, fairness, and explicability | Untested |
+
+The probe covers one positive HTTPS endpoint and certificate validation. It cannot by itself establish §7.1.1 across both communication paths or prove that the certificate identity is the intended *NLIP agent*. Run separate negative tests in an isolated environment against the real implementation. Record test date, version/commit, topology, exact commands, expected and observed outcomes, and redacted evidence.
+
+## Ethical evaluation checklist
+
+For each principle, document a named owner, development/design control, a concrete test or review, observed outcome, and supporting artifact. Check that the ethics statement is publicly reachable. A statement alone does not prove lifecycle implementation.
+
+| Principle | Status | Evidence |
+| --- | --- | --- |
+| Human autonomy | Untested | Pending |
+| Prevention of harm | Untested | Pending |
+| Fairness | Untested | Pending |
+| Explicability | Untested | Pending |
+| Public ethical statement | Untested | Pending |
+
+## Current evidence
+
+`evidence/harness-check.json` is a connectivity and certificate-validation check against a public website. It verifies the probe itself only; it is **not NLIP agent evidence**. The current overall Profile 1 result is **untested**.
