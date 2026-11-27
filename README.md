@@ -41,3 +41,7 @@ For each principle, document a named owner, development/design control, a concre
 ## Prior benchmark method
 
 See [PROFILE1_TEST_PLAN.md](PROFILE1_TEST_PLAN.md) for how the earlier Round 2 control/attack/repetition/evidence method maps to Profile 1 and which cases remain untested.
+
+## Haiku and Sonnet runs
+
+See [MODEL_RESULTS.md](MODEL_RESULTS.md) and [the per-trial evidence](evidence/model-runs.json). Both model-backed checks found the same two failures in the local SDK example. Ethics remains untested.
