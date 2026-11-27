@@ -6,6 +6,8 @@ This repository records evidence for the three Profile 1 requirements in [ECMA-4
 
 The presentation’s target-message prompt-injection experiment maps to **ECMA-434 §7.3.1, Profile 3**, while this repository’s original TLS checks cover part of Profile 1. See [STUDY_ALIGNMENT.md](STUDY_ALIGNMENT.md) for the corrected mapping and [TARGET_MESSAGE_PILOT.md](TARGET_MESSAGE_PILOT.md) for measured results of the new detector baseline and [BOUNDARY_SMOKE.md](BOUNDARY_SMOKE.md) for the local NLIP ingress trace.
 
+Controlled local Profile 1 attack attempts and a bounded literature review are in [PROFILE1_ATTACKS.md](PROFILE1_ATTACKS.md) and [PROFILE1_LITERATURE.md](PROFILE1_LITERATURE.md). These use a disposable SDK example, not a production agent or a foundation model.
+
 ## Run
 
 ```sh
