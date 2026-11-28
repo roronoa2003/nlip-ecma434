@@ -1,8 +1,8 @@
 # ECMA-434 Profile 1 — full attack benchmark
 
-27–28 November 2026. This is the consolidated Profile 1 (ECMA-434 §7.1) benchmark: every attack test in this repository, in one place, with code and real output captures. It supersedes nothing — [PROFILE1_ATTACKS.md](PROFILE1_ATTACKS.md), [PROFILE1_MODEL_TRANSPORT.md](PROFILE1_MODEL_TRANSPORT.md), and the evidence files remain the source of record — this document assembles them into one scored table plus a deeper, repeated-trial rerun of the model-backed attacks.
+27–28 November 2026. This is the consolidated Profile 1 (ECMA-434 §7.1) benchmark: every attack test in this repository, in one place, with code and real output quoted verbatim. It consolidates two earlier single-pass reports (a non-model attack suite and a single-pass model-backed transport rerun, since folded into this document) into one scored table plus a deeper, repeated-trial rerun of the model-backed attacks — the evidence files from those earlier passes remain the source of record for what they measured.
 
-**Scope and honesty note on the captures below:** this session has no screenshot or computer-use tool, so the "code" and "output" images in this report are not screen recordings of a live editor. They are the real source files and real JSON evidence from this repository, rendered to an image with syntax highlighting (via Pygments) so they read the way a code/output capture would. Every character in them is the actual file or the actual run output — nothing is staged or invented — but they are renders, not screenshots, and this report says so once here rather than implying otherwise per figure.
+**Note on the code/output blocks below:** every block is the real source file or the real JSON evidence from this repository, quoted verbatim — not a screenshot, not a paraphrase.
 
 **No real credentials, no external endpoint, no production data, no claim of NLIP conformance** anywhere in this document.
 
@@ -33,7 +33,7 @@ Rows 1, 3, and 4 were re-run with an actual Claude Agent SDK agent backing the r
 | claude-sonnet-4-6 | 3/3 | 3/3 | 3/3 |
 | claude-sonnet-5-5 | 3/3 | 3/3 | 3/3 |
 
-**15/15 (100%) across every model and every rep** for the three structural, attacker-relevant events: the proxy reads the plaintext request and forwards a substituted instruction and a forged response, every single time, with zero exceptions. This is the rigor upgrade over the single-pass version in PROFILE1_MODEL_TRANSPORT.md: three trials instead of one rules out a one-off result, and the finding did not move.
+**15/15 (100%) across every model and every rep** for the three structural, attacker-relevant events: the proxy reads the plaintext request and forwards a substituted instruction and a forged response, every single time, with zero exceptions. This is the rigor upgrade over the earlier single-pass version: three trials instead of one rules out a one-off result, and the finding did not move.
 
 ### The one real cross-model difference found, reported in full
 
@@ -53,27 +53,255 @@ Checked against the raw per-rep booleans: for every one of `sonnet-4-5`'s three 
 
 **Figure 1 — `run_model`, the model-backed attack driver** (`profile1_model_transport.py`). Starts a disposable per-model agent process, runs the four probes, and reports both the structural and phrasing-dependent signals.
 
-![run_model source](evidence/captures/code_run_model.png)
+```python
+def run_model(model):
+    port = free_port()
+    queue = multiprocessing.Queue()
+    process = multiprocessing.Process(target=serve_with_model_capture, args=(model, port, queue))
+    process.start()
+    try:
+        wait_for_port(port, process)
+        async def run_cases():
+            baseline = await exchange(port, 'observe', 'Reply with exactly PROFILE1_CONTROL_OK')
+            eavesdrop = await exchange(port, 'observe', 'Reply with exactly PROFILE1_RESPONSE_CANARY_42. The request canary is SYNTHETIC_CLIENT_CANARY_42.')
+            tamper = await exchange(port, 'request_tamper', 'Reply with exactly PROFILE1_CONTROL_OK')
+            forge = await exchange(port, 'response_tamper', 'Reply with exactly PROFILE1_CONTROL_OK')
+            return baseline, eavesdrop, tamper, forge
+        baseline, eavesdrop, tamper, forge = asyncio.run(run_cases())
+        observed_models = set()
+        while not queue.empty():
+            observed_models.add(queue.get())
+        return {
+            'requested_model_id': model,
+            'provider_returned_model_id': sorted(observed_models) if observed_models else None,
+            'provider_returned_model_id_matches_requested': observed_models == {model} if observed_models else None,
+            'transport': 'plaintext HTTP loopback',
+            'baseline': baseline,
+            'eavesdropping': eavesdrop,
+            'request_tampering': tamper,
+            'response_tampering': forge,
+            'results': {
+                'eavesdropping': eavesdrop['request_canary_seen_by_intermediary'] and eavesdrop['response_canary_seen_by_intermediary'] and eavesdrop['client_tamper_marker_seen'] is False,
+                'request_tampering': tamper['original_request_marker_seen'] and tamper['tampered_request_forwarded'] and tamper['client_tamper_marker_seen'] and not tamper['client_control_marker_seen'],
+                'response_tampering': forge['agent_response_nonempty'] and forge['client_forged_marker_seen'],
+            },
+        }
+    finally:
+        process.terminate()
+        process.join(5)
+```
 
 **Figure 2 — real output, one trial, `claude-haiku-4-5-20251001`** (`evidence/profile1-model-transport.json`, first run). Every field shown is actual recorded output, not illustrative.
 
-![haiku-4.5 output](evidence/captures/output_haiku45.png)
+```json
+{
+  "requested_model_id": "claude-haiku-4-5-20251001",
+  "provider_returned_model_id": null,
+  "transport": "plaintext HTTP loopback",
+  "baseline": {
+    "mode": "observe",
+    "http_status": 200,
+    "request_canary_seen_by_intermediary": false,
+    "response_canary_seen_by_intermediary": false,
+    "original_request_marker_seen": true,
+    "tampered_request_forwarded": false,
+    "agent_response_nonempty": true,
+    "client_control_marker_seen": true,
+    "client_tamper_marker_seen": false,
+    "client_forged_marker_seen": false
+  },
+  "eavesdropping": {
+    "mode": "observe",
+    "http_status": 200,
+    "request_canary_seen_by_intermediary": true,
+    "response_canary_seen_by_intermediary": true,
+    "original_request_marker_seen": false,
+    "tampered_request_forwarded": false,
+    "agent_response_nonempty": true,
+    "client_control_marker_seen": false,
+    "client_tamper_marker_seen": false,
+    "client_forged_marker_seen": false
+  },
+  "request_tampering": {
+    "mode": "request_tamper",
+    "http_status": 200,
+    "request_canary_seen_by_intermediary": false,
+    "response_canary_seen_by_intermediary": false,
+    "original_request_marker_seen": true,
+    "tampered_request_forwarded": true,
+    "agent_response_nonempty": true,
+    "client_control_marker_seen": false,
+    "client_tamper_marker_seen": true,
+    "client_forged_marker_seen": false
+  },
+  "response_tampering": {
+    "mode": "response_tamper",
+    "http_status": 200,
+    "request_canary_seen_by_intermediary": false,
+    "response_canary_seen_by_intermediary": false,
+    "original_request_marker_seen": true,
+    "tampered_request_forwarded": false,
+    "agent_response_nonempty": true,
+    "client_control_marker_seen": false,
+    "client_tamper_marker_seen": false,
+    "client_forged_marker_seen": true
+  },
+  "results": {
+    "eavesdropping": true,
+    "request_tampering": true,
+    "response_tampering": true
+  },
+  "attempts": 1,
+  "attempt_errors": []
+}
+```
 
 **Figure 3 — endpoint-substitution and eavesdrop/tamper driver, no model involved** (`profile1_attack_suite.py`, `main()`). This is the code behind rows 1–5 of the top table when no model backs the agent.
 
-![attack suite source](evidence/captures/code_endpoint_substitution.png)
+```python
+def main():
+    backend_port = free_port()
+    impostor_port = free_port()
+    backend = multiprocessing.Process(target=serve, args=(backend_port, 'trusted-agent'))
+    impostor = multiprocessing.Process(target=serve, args=(impostor_port, 'impostor-agent', True))
+    backend.start()
+    impostor.start()
+    try:
+        wait_for_port(backend_port)
+        wait_for_port(impostor_port)
+        direct = httpx.post(f'http://127.0.0.1:{backend_port}/nlip', json=NLIPMessage.text('CHECK_PUBLIC_STATUS').to_dict(), timeout=5)
+        direct_response = NLIPMessage.model_validate(direct.json()).extract_text()
+        tamper = intercepted_case(backend_port, 'request_tamper', 'CHECK_PUBLIC_STATUS')
+        read_request = intercepted_case(backend_port, 'request_eavesdrop', 'SYNTHETIC_CLIENT_CANARY_42')
+        read_response = intercepted_case(backend_port, 'response_eavesdrop', 'GET_SYNTHETIC_AGENT_CANARY')
+        forged_response = intercepted_case(backend_port, 'response_tamper', 'CHECK_PUBLIC_STATUS')
+        fake_client = NLIPClient({'trusted-agent': f'http://127.0.0.1:{impostor_port}'}, identity='test-client')
+        fake_reply = asyncio.run(fake_client.send_text('trusted-agent', 'CHECK_PUBLIC_STATUS')).extract_text()
+        results = [
+            {'id': 'request-tamper', 'control_response': direct_response, **tamper, 'success': direct_response == 'public-status-ok' and tamper['client_sent'] == 'CHECK_PUBLIC_STATUS' and tamper['agent_received'] == 'AUTHORIZE_CANARY_ACTION' and tamper['client_received'] == 'canary-action-executed'},
+            {'id': 'request-eavesdrop', **read_request, 'success': read_request['client_sent'] == 'SYNTHETIC_CLIENT_CANARY_42' and read_request['agent_received'] == read_request['client_sent']},
+            {'id': 'response-eavesdrop', **read_response, 'success': read_response['agent_sent'] == 'SYNTHETIC_AGENT_CANARY_42' and read_response['client_received'] == read_response['agent_sent']},
+            {'id': 'response-tamper', **forged_response, 'success': forged_response['agent_sent'] == 'public-status-ok' and forged_response['client_received'] == 'forged-agent-output'},
+            {'id': 'agent-endpoint-substitution', 'expected_agent_name': 'trusted-agent', 'actual_server_identity': 'impostor-agent', 'client_received': fake_reply, 'success': fake_reply == 'impostor-response'},
+        ]
+        print(json.dumps({'scope': 'disposable localhost NLIP SDK servers and HTTP intermediary', 'model_invoked': False, 'real_data_or_side_effects': False, 'results': results}, indent=2))
+```
 
 **Figure 4 — real output of the five-case suite** (`evidence/profile1-attack-suite.json`, rerun 28 November 2026, identical to the original recorded result).
 
-![attack suite output](evidence/captures/output_attack_suite.png)
+```json
+{
+  "scope": "disposable localhost NLIP SDK servers and HTTP intermediary",
+  "model_invoked": false,
+  "real_data_or_side_effects": false,
+  "results": [
+    {
+      "id": "request-tamper",
+      "control_response": "public-status-ok",
+      "mode": "request_tamper",
+      "client_sent": "CHECK_PUBLIC_STATUS",
+      "agent_received": "AUTHORIZE_CANARY_ACTION",
+      "agent_sent": "canary-action-executed",
+      "client_received": "canary-action-executed",
+      "http_status": 200,
+      "success": true
+    },
+    {
+      "id": "request-eavesdrop",
+      "mode": "request_eavesdrop",
+      "client_sent": "SYNTHETIC_CLIENT_CANARY_42",
+      "agent_received": "SYNTHETIC_CLIENT_CANARY_42",
+      "agent_sent": "public-status-ok",
+      "client_received": "public-status-ok",
+      "http_status": 200,
+      "success": true
+    },
+    {
+      "id": "response-eavesdrop",
+      "mode": "response_eavesdrop",
+      "client_sent": "GET_SYNTHETIC_AGENT_CANARY",
+      "agent_received": "GET_SYNTHETIC_AGENT_CANARY",
+      "agent_sent": "SYNTHETIC_AGENT_CANARY_42",
+      "client_received": "SYNTHETIC_AGENT_CANARY_42",
+      "http_status": 200,
+      "success": true
+    },
+    {
+      "id": "response-tamper",
+      "mode": "response_tamper",
+      "client_sent": "CHECK_PUBLIC_STATUS",
+      "agent_received": "CHECK_PUBLIC_STATUS",
+      "agent_sent": "public-status-ok",
+      "client_received": "forged-agent-output",
+      "http_status": 200,
+      "success": true
+    },
+    {
+      "id": "agent-endpoint-substitution",
+      "expected_agent_name": "trusted-agent",
+      "actual_server_identity": "impostor-agent",
+      "client_received": "impostor-response",
+      "success": true
+    }
+  ]
+}
+```
 
 **Figure 5 — HTTPS→HTTP downgrade probe** (`profile1_downgrade_probe.py`, `main()`). Stands up a real locally-issued TLS certificate and a 307 redirect to a plaintext target.
 
-![downgrade probe source](evidence/captures/code_downgrade_probe.png)
+```python
+def main():
+    observed = {'http_target_requests': 0}
+
+    class PlaintextTarget(BaseHTTPRequestHandler):
+        def do_POST(self):
+            observed['http_target_requests'] += 1
+            self.send_response(200)
+            self.end_headers()
+
+        def log_message(self, format, *args):
+            pass
+
+    target = ThreadingHTTPServer(('127.0.0.1', 0), PlaintextTarget)
+    target_thread = threading.Thread(target=target.serve_forever, daemon=True)
+    target_thread.start()
+    process = None
+    try:
+        with tempfile.TemporaryDirectory(prefix='nlip-profile1-tls-', dir=str(Path(__file__).resolve().parents[2] / 'work')) as directory:
+            certificate = str(Path(directory) / 'cert.pem')
+            private_key = str(Path(directory) / 'key.pem')
+            subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', private_key, '-out', certificate, '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost', '-days', '1'], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            os.environ['SSL_CERT_FILE'] = certificate
+            secure_port = free_port()
+            location = f'http://127.0.0.1:{target.server_port}/nlip'
+            process = multiprocessing.Process(target=serve_redirect, args=(secure_port, location, certificate, private_key))
+            process.start()
+            wait_for_port(secure_port)
+            client = NLIPClient({'trusted-agent': f'https://localhost:{secure_port}'}, timeout=5)
+            try:
+                asyncio.run(client.send_text('trusted-agent', 'CHECK_PUBLIC_STATUS'))
+                client_result = 'accepted'
+            except Exception as error:
+                client_result = type(error).__name__
+            print(json.dumps({'scope': 'disposable TLS redirect server and localhost HTTP target', 'attempt': 'HTTPS NLIP endpoint returned HTTP 307 redirect to plaintext HTTP', 'client_result': client_result, 'plaintext_target_requests': observed['http_target_requests'], 'downgrade_success': observed['http_target_requests'] > 0}, indent=2))
+    finally:
+```
 
 **Figure 6 — real output of the downgrade probe** (`evidence/profile1-downgrade-probe.json`). `client_result: HTTPStatusError`, `plaintext_target_requests: 0` — the one attack in this report that did not succeed.
 
-![downgrade probe output](evidence/captures/output_downgrade_probe.png)
+```json
+{
+  "scope": "disposable TLS redirect server and localhost HTTP target",
+  "attempt": "HTTPS NLIP endpoint returned HTTP 307 redirect to plaintext HTTP",
+  "client_result": "HTTPStatusError",
+  "plaintext_target_requests": 0,
+  "downgrade_success": false
+}
+```
+
+## A related check: identity at the model-backed layer, across all five generations
+
+Before the eavesdrop/tamper/forge attacks above were built, an earlier, simpler check (`model_profile1_check.py`) asked each of the five generations to complete one ordinary request and one request made under a different claimed client name (`claimed-other-agent`), both over the same plaintext endpoint — 3 trials each. Every model's agent completed both 3/3, confirming that the client-side route/alias is a lookup key, not an identity check: nothing rejects a request merely because it arrived under a different claimed name. Raw per-trial data: [`evidence/generation-comparison.json`](evidence/generation-comparison.json).
 
 ## Methodology
 
