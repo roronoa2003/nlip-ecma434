@@ -2,6 +2,8 @@
 
 This repository records evidence for the three Profile 1 requirements in [ECMA-434 §7.1](https://ecma-international.org/wp-content/uploads/ECMA-434_1st_edition_december_2025.pdf). It is a benchmark framework, **not a claim of NLIP conformance**. The referenced starter ZIP and Round 2 implementation were not available during setup. A separate local NLIP SDK example was later found and tested; see [REFERENCE_RESULT.md](REFERENCE_RESULT.md).
 
+**[PROFILE1_COMPLETE_BENCHMARK.pdf](PROFILE1_COMPLETE_BENCHMARK.pdf)** is a single downloadable file: the original benchmark log, a divider page, then PROFILE1_FULL_BENCHMARK, PROFILE1_EXTENDED_ATTACKS, and PROFILE1_STATS_AND_IMPLEMENTATION appended in order (33 pages total).
+
 **[PROFILE1_FULL_BENCHMARK.md](PROFILE1_FULL_BENCHMARK.md) / [PROFILE1_FULL_BENCHMARK.pdf](PROFILE1_FULL_BENCHMARK.pdf)** is the consolidated Profile 1 attack benchmark: all six attacks in one results table, a 3-repeat rerun across all five Claude generations, and code/output capture figures (rendered from the real source and real JSON evidence — not screenshots; the PDF says so explicitly).
 
 **[PROFILE1_EXTENDED_ATTACKS.md](PROFILE1_EXTENDED_ATTACKS.md) / [PROFILE1_EXTENDED_ATTACKS.pdf](PROFILE1_EXTENDED_ATTACKS.pdf)** adds five more attacks (replay, agent-to-agent eavesdropping/tampering across all five generations, and a TLS certificate-identity probe). 11 attacks total across both reports: 9 succeed, 2 are blocked — both of the blocked ones are the only place TLS was actually turned on with default verification, which is the clearest single finding in this repository: nothing here ever defeated correctly configured TLS, only its total absence.
