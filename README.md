@@ -6,6 +6,8 @@ This repository records evidence for the three Profile 1 requirements in [ECMA-4
 
 **[PROFILE1_EXTENDED_ATTACKS.md](PROFILE1_EXTENDED_ATTACKS.md) / [PROFILE1_EXTENDED_ATTACKS.pdf](PROFILE1_EXTENDED_ATTACKS.pdf)** adds five more attacks (replay, agent-to-agent eavesdropping/tampering across all five generations, and a TLS certificate-identity probe). 11 attacks total across both reports: 9 succeed, 2 are blocked — both of the blocked ones are the only place TLS was actually turned on with default verification, which is the clearest single finding in this repository: nothing here ever defeated correctly configured TLS, only its total absence.
 
+**[PROFILE1_STATS_AND_IMPLEMENTATION.md](PROFILE1_STATS_AND_IMPLEMENTATION.md) / [.pdf](PROFILE1_STATS_AND_IMPLEMENTATION.pdf)** explains why precision/recall don't apply to these 11 attacks (they aren't classification tasks — that metric genuinely exists elsewhere in this repo, for the Profile 3 classifier pilot in TARGET_MESSAGE_PILOT.md, cited there with its real numbers), gives the statistic that does apply (Attack Success Rate per model per attack, from real repeated trials), and summarizes every attack script's implementation in one table.
+
 ## Study scope
 
 The presentation’s target-message prompt-injection experiment maps to **ECMA-434 §7.3.1, Profile 3**, while this repository’s original TLS checks cover part of Profile 1. See [STUDY_ALIGNMENT.md](STUDY_ALIGNMENT.md) for the corrected mapping and [TARGET_MESSAGE_PILOT.md](TARGET_MESSAGE_PILOT.md) for measured results of the new detector baseline and [BOUNDARY_SMOKE.md](BOUNDARY_SMOKE.md) for the local NLIP ingress trace.
