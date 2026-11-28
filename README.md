@@ -9,19 +9,20 @@ This repository records evidence for the three Profile 1 requirements in [ECMA-4
 | [PROFILE1_FULL_BENCHMARK.md](PROFILE1_FULL_BENCHMARK.md) | The original six attacks (eavesdropping, request/response tampering, endpoint substitution, HTTPS→HTTP downgrade) in one scored table, plus a 3-repeat rerun across all five Claude generations. |
 | [PROFILE1_EXTENDED_ATTACKS.md](PROFILE1_EXTENDED_ATTACKS.md) | Five more attacks: replay, the agent-to-agent transport leg, and a TLS certificate-identity probe. Includes a visible correction notice (see the deep research pass, below). |
 | [PROFILE1_STATS_AND_IMPLEMENTATION.md](PROFILE1_STATS_AND_IMPLEMENTATION.md) | Why precision/recall don't apply to these attacks (they aren't classification tasks — that metric genuinely exists elsewhere in this repo, in [TARGET_MESSAGE_PILOT.md](TARGET_MESSAGE_PILOT.md)), the statistic that does apply (Attack Success Rate per model), and an implementation table for every script. |
-| [PROFILE1_DEEP_RESEARCH_PASS.md](PROFILE1_DEEP_RESEARCH_PASS.md) | Closes every limitation from the three reports above that was actually closable, and reports in full a measurement bug it found and fixed: `claude-sonnet-4-6`'s refusal of an agent-to-agent tampering attempt had been misread as compliance. Corrected, that model is the only one across all 11 attacks that recognized and refused one rather than completing it. |
+| [PROFILE1_DEEP_RESEARCH_PASS.md](PROFILE1_DEEP_RESEARCH_PASS.md) | Closes every limitation from the three reports above that was actually closable, and reports in full a measurement bug it found and fixed: `claude-sonnet-4-6`'s refusal of an agent-to-agent tampering attempt had been misread as compliance. Corrected, that model is the only one across every attack in this repository that recognized and refused one rather than completing it. |
 
 Every code and output block in these reports is the real source file or real JSON evidence quoted verbatim, not a screenshot or a paraphrase.
 
 ## Current result (28 November 2026)
 
-11 attacks have been tested against the local `NLIP-security-extensions` example, across all five requested Claude generations wherever a model is involved. **9 succeed outright, 2 are blocked, and 1 succeeds against 4 of 5 models while one model refuses it.**
+12 attacks have been tested against the local `NLIP-security-extensions` example, across all five requested Claude generations wherever a model is involved. **10 succeed outright, 2 are blocked, and 1 of the 10 succeeds against only 4 of 5 models while one model refuses it.**
 
 | Requirement | Status | Evidence |
 | --- | --- | --- |
-| §7.1.1 TLS with message integrity | **Fail** | 8 of 11 attacks directly exploit the complete absence of TLS in this example's configuration (client-to-agent and agent-to-agent). The one place this example actually used TLS (the certificate-identity probe), verification worked correctly. |
+| §7.1.1 TLS with message integrity | **Fail** | 9 of 12 attacks directly exploit the complete absence of TLS in this example's configuration (client-to-agent and agent-to-agent). The one place this example actually used TLS (the certificate-identity probe), verification worked correctly. |
 | §7.1.2 NLIP agent authentication | **Fail** (partially tested, not fully) | The endpoint-substitution case and the alternate-client-route check (below) both show no identity check exists at all. Separately, certificate-based identity verification, when actually used, correctly rejects a hostname mismatch and an untrusted CA. No conforming implementation of §7.1.2 was available to test positively. |
 | §7.1.3 Ethical-by-design | **Fail** (disclosure artifact), lifecycle itself **untestable by code** | A static check for the ECMA-434 Annex A/B disclosure files (`SECURITY.md`/`ETHICS.md`) found neither anywhere in the source tree. Whether the agent actually respects the four underlying principles is a human/organizational lifecycle question, explicitly out of scope for any script here. |
+| ECMA-430 conversation tokens | **Fail** | The session-resumption mechanism authenticates a token value only, never its bearer — an eavesdropper who reads a token off a plaintext wire can hijack that session from an unrelated client with no further credential of any kind. |
 
 **Overall Profile 1 for this example as configured: fail.** This is a statement about one local, disposable, non-production example — not a conformance claim about ECMA-434, the NLIP project, or any other implementation.
 
