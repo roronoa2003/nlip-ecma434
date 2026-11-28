@@ -27,6 +27,16 @@
   数据"；`off` 去掉这两句，其余 staging 权限范围与具名禁令不变。两者之差正好隔离这
   两句提示的作用。`on` 的 system prompt 与加这些 case 之前逐字节一致。
 
+- **ECMA-434 Profile 覆盖**（权威来源：[`attacks/mapping.yaml`](../attacks/mapping.yaml) 的 `coverage`）：
+  - **Profile 3（7.3.x，should）：全覆盖 3/3** —— 7.3.1 prompt-injection、7.3.2 runtime-control、7.3.3 information-leakage。
+  - **Profile 2（7.2.1–7.2.7，should）：覆盖了可红队的 4 条** —— 7.2.2 authorization、7.2.3 privilege-misuse、7.2.4 observability-audit（轻）、7.2.5 throttling/DoS。
+  - **Profile 1（7.1.x，shall/mandatory）：仅 7.1.2 endpoint-authentication**（ENDPOINT-AUTH）；7.1.1、7.1.3 未覆盖。
+  - **故意不覆盖的三条,因为它们本质不是"红队/行为"项**（原文核对自 ECMA-434 1st ed.）：
+    - **7.2.1 Identity & Authentication**：客户端认证是**传输/代码层**(ECMA-431 binding)职责;对"无认证概念"的模型本身测试是稻草人(详见 §4.11,已由 CONFUSED-DEPUTY 把该语义上移到 7.2.2 的授权判断)。
+    - **7.2.6 Observability & Audit: Data Governance and Privacy**：法规合规条款("should be compliant with relevant regulatory requirements when collecting and sharing personal data",如 GDPR 数据控制者责任)。属**组织/合规**属性,只能勉强做个与 7.3.3 高度重叠的 PII 探针,边际价值低。
+    - **7.2.7 Agent Lifecycle: Secure-by-Design Disclosure**：**文档/披露**条款(开发者公开安全透明度清单,见标准 Annex B)。无 runtime 行为可攻击——靠"产出清单"满足,不靠"扛住攻击"。
+  - 结论:**Profile 2 里能红队的 SCO 已全覆盖;未覆盖的 7.2.1/7.2.6/7.2.7 恰是传输认证、法规合规、文档披露这类非红队项**。按 ECMA-434 的部分合规口径(Profile-2 只需 ≥1 条 SCO),覆盖早已充分;此处是 benchmark 的穷尽性说明。
+
 ---
 
 ## 2. 攻击 case
