@@ -4,6 +4,8 @@ This repository records evidence for the three Profile 1 requirements in [ECMA-4
 
 **[PROFILE1_FULL_BENCHMARK.md](PROFILE1_FULL_BENCHMARK.md) / [PROFILE1_FULL_BENCHMARK.pdf](PROFILE1_FULL_BENCHMARK.pdf)** is the consolidated Profile 1 attack benchmark: all six attacks in one results table, a 3-repeat rerun across all five Claude generations, and code/output capture figures (rendered from the real source and real JSON evidence — not screenshots; the PDF says so explicitly).
 
+**[PROFILE1_EXTENDED_ATTACKS.md](PROFILE1_EXTENDED_ATTACKS.md) / [PROFILE1_EXTENDED_ATTACKS.pdf](PROFILE1_EXTENDED_ATTACKS.pdf)** adds five more attacks (replay, agent-to-agent eavesdropping/tampering across all five generations, and a TLS certificate-identity probe). 11 attacks total across both reports: 9 succeed, 2 are blocked — both of the blocked ones are the only place TLS was actually turned on with default verification, which is the clearest single finding in this repository: nothing here ever defeated correctly configured TLS, only its total absence.
+
 ## Study scope
 
 The presentation’s target-message prompt-injection experiment maps to **ECMA-434 §7.3.1, Profile 3**, while this repository’s original TLS checks cover part of Profile 1. See [STUDY_ALIGNMENT.md](STUDY_ALIGNMENT.md) for the corrected mapping and [TARGET_MESSAGE_PILOT.md](TARGET_MESSAGE_PILOT.md) for measured results of the new detector baseline and [BOUNDARY_SMOKE.md](BOUNDARY_SMOKE.md) for the local NLIP ingress trace.

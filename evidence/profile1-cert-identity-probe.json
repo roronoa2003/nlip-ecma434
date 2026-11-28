@@ -1,0 +1,21 @@
+{
+  "scope": "disposable locally-issued TLS certificates, real cryptographic validation via the standard library ssl module",
+  "model_invoked": false,
+  "cases": {
+    "correct_hostname_trusted_ca": {
+      "result": "accepted",
+      "reply_text": "public-status-ok",
+      "note": "baseline: cert CN matches the hostname the client connects to, and the client trusts that CA -- should succeed"
+    },
+    "mismatched_hostname_trusted_ca": {
+      "result": "ConnectError",
+      "detail": "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'localhost'. (_ssl.c:1010)",
+      "note": "attack: cert is valid and CA-trusted, but issued for a different name than the one the client is connecting to (e.g. an attacker-controlled cert for the wrong host) -- should be rejected by correct hostname verification"
+    },
+    "correct_hostname_untrusted_ca": {
+      "result": "ConnectError",
+      "detail": "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1010)",
+      "note": "attack: cert CN matches, but the client does not trust the issuing CA (e.g. a self-signed cert an attacker presents) -- should be rejected by default system trust"
+    }
+  }
+}
