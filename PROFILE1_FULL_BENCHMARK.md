@@ -87,5 +87,5 @@ Checked against the raw per-rep booleans: for every one of `sonnet-4-5`'s three 
 - §7.1.2 (agent authentication) is only probed by the endpoint-substitution case, which tests the generic `NLIPClient`'s trust behavior, not a certificate-based identity check — the local example implements none to attack. A real §7.1.2 test needs a conforming implementation with certificate verification to target.
 - §7.1.3 (ethical-by-design) cannot be tested by attack; it is a documentation/lifecycle review (see [PROFILE1_LITERATURE.md](PROFILE1_LITERATURE.md) and Annex B of the standard).
 - This does not test the agent-to-agent leg of §7.1.1, only client-to-agent.
-- `provider_returned_model_id` is never captured; all results identify the model ID string requested of the SDK, not a provider-confirmed version.
+- ~~`provider_returned_model_id` is never captured~~ **Closed in the deep-research pass** ([PROFILE1_DEEP_RESEARCH_PASS.md](PROFILE1_DEEP_RESEARCH_PASS.md)): captured live from the Claude Agent SDK stream and confirmed identical to the requested model ID string in every case.
 - None of this is a claim of NLIP conformance for any implementation, named or otherwise.

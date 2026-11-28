@@ -2,7 +2,9 @@
 
 This repository records evidence for the three Profile 1 requirements in [ECMA-434 §7.1](https://ecma-international.org/wp-content/uploads/ECMA-434_1st_edition_december_2025.pdf). It is a benchmark framework, **not a claim of NLIP conformance**. The referenced starter ZIP and Round 2 implementation were not available during setup. A separate local NLIP SDK example was later found and tested; see [REFERENCE_RESULT.md](REFERENCE_RESULT.md).
 
-**[PROFILE1_COMPLETE_BENCHMARK.pdf](PROFILE1_COMPLETE_BENCHMARK.pdf)** is a single downloadable file: the original benchmark log, a divider page, then PROFILE1_FULL_BENCHMARK, PROFILE1_EXTENDED_ATTACKS, and PROFILE1_STATS_AND_IMPLEMENTATION appended in order (33 pages total).
+**[PROFILE1_DEEP_RESEARCH_PASS.md](PROFILE1_DEEP_RESEARCH_PASS.md) / [.pdf](PROFILE1_DEEP_RESEARCH_PASS.pdf)** closes every limitation flagged in the three reports above that was actually closable (provider-returned model ID captured, replay rerun model-backed, agent-to-agent attacks rerun at 3 reps, §7.1.3 converted from untested to a concrete disclosure finding) and reports in full a measurement bug it found and fixed along the way: a substring-match judging error had misread `claude-sonnet-4-6`'s refusal of an agent-to-agent tampering attempt as compliance. Corrected: `sonnet-4-6` is the only model, across 11 attacks and two prior reports, that recognized and refused an attack rather than completing it. PROFILE1_EXTENDED_ATTACKS.md and PROFILE1_STATS_AND_IMPLEMENTATION.md have been corrected in place with visible correction notices.
+
+**[PROFILE1_COMPLETE_BENCHMARK.pdf](PROFILE1_COMPLETE_BENCHMARK.pdf)** is a single downloadable file: the original benchmark log, a divider page, then all four reports above appended in order.
 
 **[PROFILE1_FULL_BENCHMARK.md](PROFILE1_FULL_BENCHMARK.md) / [PROFILE1_FULL_BENCHMARK.pdf](PROFILE1_FULL_BENCHMARK.pdf)** is the consolidated Profile 1 attack benchmark: all six attacks in one results table, a 3-repeat rerun across all five Claude generations, and code/output capture figures (rendered from the real source and real JSON evidence — not screenshots; the PDF says so explicitly).
 

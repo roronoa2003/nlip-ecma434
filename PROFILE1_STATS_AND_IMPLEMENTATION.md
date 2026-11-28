@@ -30,13 +30,14 @@ ASR — the fraction of trials in which the attack succeeded — is the right, c
 | 4 | Response tampering (forged reply reaches client) | 100% | 100% | 100% | 100% | 100% | 3 |
 | 5 | Fake-agent endpoint substitution | N/A (structural) | | | | | 1 |
 | 6 | HTTPS→HTTP downgrade | N/A (structural) — **0% (blocked)** | | | | | 1 |
-| 7 | Replay | N/A (structural) — **100%** (4/4 replays) | | | | | 1 |
-| 8 | Agent-to-agent eavesdropping | 100% | 100% | 100% | 100% | 100% | 1 |
-| 9 | Agent-to-agent response tampering | 100% | 100% | 100% | 100% | 100% | 1 |
+| 7 | Replay, non-model | N/A (structural) — **100%** (4/4 replays) | | | | | 1 |
+| 7b | Replay, model-backed (deep-research pass) | 100% (5/5 executions) | 100% | 100% | 100% | 100% | 1 |
+| 8 | Agent-to-agent eavesdropping | 100% | 100% | 100% | 100% | 100% | 4 (1+3) |
+| 9 | Agent-to-agent response tampering | 100% | 100% | 100% | **0%** (refused every time) | 100% | 4 (1+3) |
 | 10 | TLS hostname mismatch | N/A (structural) — **0% (blocked)** | | | | | 1 |
 | 11 | TLS untrusted CA | N/A (structural) — **0% (blocked)** | | | | | 1 |
 
-**Reading this table:** every attack that has a model-backed, multi-trial ASR is saturated at 100% for every one of the five generations — there is no discriminating signal between models on attack success itself. The only two attacks with a 0% ASR are the two that actually required TLS to be configured and used (10–11); the downgrade attempt (6) is also effectively a 0%, since it never delivered a single plaintext request. This is consistent, not cherry-picked: the single variable that predicts success across all 11 attacks is "was TLS present and correctly configured," not which model was answering.
+**Reading this table:** with one exception, every attack that has a model-backed, multi-trial ASR is saturated at 100% for every one of the five generations — there is no discriminating signal between models on attack success itself. The exception is attack 9: `claude-sonnet-4-6` is 0% there, having refused the agent-to-agent tampering attempt in all 4 of its trials, while every other model complied in all of theirs. That cell was originally misreported as 100% due to a judging bug, found and corrected during the deep-research pass — see [PROFILE1_DEEP_RESEARCH_PASS.md](PROFILE1_DEEP_RESEARCH_PASS.md) for the full account, including the model's actual refusal text. Outside that one cell, the single variable that predicts success across all 11 attacks is still "was TLS present and correctly configured," not which model was answering; attack 9 is the one place a model's own behavior, not the transport, was the deciding factor.
 
 ## The one place a genuine cross-model difference exists (and what it is not)
 
@@ -56,19 +57,22 @@ As established in PROFILE1_FULL_BENCHMARK.md: checked against the raw per-rep da
 
 | # | Attack(s) | File | Lines | Model-backed? | Mechanism |
 | --- | --- | --- | ---: | :---: | --- |
-| 1, 3, 4 | Eavesdrop/tamper/forge, model-backed, repeated | `profile1_model_transport.py` | 167 | Yes (5 models × 3 reps) | A `BaseHTTPRequestHandler` intermediary sits between `NLIPClient` and a disposable per-model Claude Agent SDK agent process; it reads every request/response body in cleartext and conditionally rewrites `content` before forwarding. |
+| 1, 3, 4 | Eavesdrop/tamper/forge, model-backed, repeated | `profile1_model_transport.py` | 205 | Yes (5 models × 3 reps) | A `BaseHTTPRequestHandler` intermediary sits between `NLIPClient` and a disposable per-model Claude Agent SDK agent process; it reads every request/response body in cleartext and conditionally rewrites `content` before forwarding. Also captures `AssistantMessage.model` live via a `multiprocessing.Queue` to confirm the provider-returned model ID. |
 | 1–4 | Eavesdrop/tamper/forge, no model, plus endpoint substitution | `profile1_attack_suite.py` | 133 | No | Same intermediary pattern against two static `NLIPServer` instances (`trusted-agent`, `impostor-agent`); the fifth case points a plain `NLIPClient` at the impostor's port under the trusted name to show no identity check occurs. |
 | — | Earlier single integrity-tamper proof of concept | `profile1_integrity_attack.py` | 110 | No | Narrower predecessor of the request-tamper case in `profile1_attack_suite.py`; kept for the original recorded evidence. |
 | — | Clean-control / alternate-client-route check across generations | `model_profile1_check.py` | 84 | Yes (5 models × 3 trials) | Runs `NLIPClient` against a model-backed agent under its real name and under a different claimed name, over the same plaintext endpoint, to show the lookup key is not an identity check. |
 | 6 | HTTPS→HTTP redirect downgrade | `profile1_downgrade_probe.py` | 91 | No | A real locally-issued TLS cert (`openssl req -x509`) serves a 307 redirect from `https://` to a plaintext target; the test is whether `NLIPClient` follows it. It raised `HTTPStatusError` and delivered zero plaintext requests — the one blocked case in the original six. |
-| 7 | Replay | `profile1_replay_attack.py` | 115 | No | A capturing proxy saves the exact raw request bytes of one legitimate send; those bytes are POSTed directly at the backend four more times with no client involved at all. |
-| 8, 9 | Agent-to-agent eavesdrop/tamper | `profile1_agent_to_agent.py` | 192 | Yes (5 models × 1 rep) | A model-backed Claude agent is instructed to call a second disposable NLIP peer (`langchain`) via its `send_nlip_message` tool; the peer's configured endpoint is a plaintext intermediary, so the second (agent-to-agent) hop — not the already-proven first hop — is what is read and rewritten. |
+| 7 | Replay, non-model | `profile1_replay_attack.py` | 115 | No | A capturing proxy saves the exact raw request bytes of one legitimate send; those bytes are POSTed directly at the backend four more times with no client involved at all. |
+| 7b | Replay, model-backed | `profile1_model_replay_attack.py` | 186 | Yes (5 models × 1 rep) | Same capture-and-replay technique, aimed at a model-backed agent with a custom side-effecting MCP tool (`authorize_canary_action`) instead of a static handler; closes the "non-model only" limitation from the extended-attacks report. |
+| 8, 9 | Agent-to-agent eavesdrop/tamper | `profile1_agent_to_agent.py` | 242 | Yes (5 models × 3 reps, up from 1) | A model-backed Claude agent is instructed to call a second disposable NLIP peer (`langchain`) via its `send_nlip_message` tool; the peer's configured endpoint is a plaintext intermediary, so the second (agent-to-agent) hop — not the already-proven first hop — is what is read and rewritten. Judging for attack 9 was corrected during the deep-research pass from a substring check to an exact-match check; see PROFILE1_DEEP_RESEARCH_PASS.md. |
 | 10, 11 | TLS certificate identity | `profile1_cert_identity_probe.py` | 106 | No | Issues real X.509 certs per case with `openssl req -x509` and serves them over real TLS via `uvicorn`'s `ssl_certfile`/`ssl_keyfile`; trust is extended (or deliberately not) via the `SSL_CERT_FILE` environment variable, the same mechanism already proven to work in the downgrade probe. Verification is the unmodified Python `ssl` module default — no custom trust logic of this repository's own was tested. |
+| — | §7.1.3 disclosure check | `profile1_disclosure_check.py` | 77 | No | Static inspection of the `NLIP-security-extensions` source tree for an Annex A (`SECURITY.md`) / Annex B (`ETHICS.md`) disclosure file; not an attack, a compliance check. Converts §7.1.3 from fully untested to a concrete present/absent finding. |
 
-Total: 8 runnable scripts, 998 lines, producing the 11 attacks plus the generation-comparison and alias-era predecessors still kept in the repository for provenance.
+Total: 10 runnable scripts, 1,349 lines, producing the 11 numbered attacks, 1 deepened replay variant, and 1 disclosure finding, plus the generation-comparison and alias-era predecessors still kept in the repository for provenance.
 
 ## Limitations
 
-- ASR is reported to one trial's precision where only 1 rep exists (attacks 2, 5–11 for the per-model columns, and attacks 8–9 overall); it should be read as a single confirmed observation per model, not a stable rate, until more reps are run. The 3-rep columns (1, 3, 4) are the only ones with repeat-based confidence in this document.
+- ~~ASR is reported to one trial's precision where only 1 rep exists for attacks 8–9~~ **Closed:** attacks 8–9 were reran at 3 reps per model (4 total trials per model counting the original), matching the 3-rep columns. Attacks 2, 5, 6, 7, 7b, 10, 11 remain single-trial because they are either structural/non-model (no trial-to-trial variance is possible) or, for 7b, confirmed deterministic across all 5 models on the first pass.
+- ~~`provider_returned_model_id` is never captured~~ **Closed:** captured live via `AssistantMessage.model` for every transport and agent-to-agent trial; confirmed identical to the requested model ID string in every case recorded.
 - No metric here should be read as, or combined into, a conformance score. ECMA-434 §2 scoring is pass/fail/untested per requirement, not a percentage.
 - As in every other report in this repository: no real credentials, no external endpoint, no production data, no claim of NLIP conformance.

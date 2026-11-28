@@ -3,13 +3,46 @@ import asyncio
 import http.client
 import json
 import multiprocessing
+import os
 import socket
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
-from model_profile1_check import serve
+sys.path.insert(0, str(Path(os.environ['NLIP_SOURCE']).resolve()))
 from nlip_sdk.nlip_client.client import NLIPClient
+
+
+def serve_with_model_capture(model, port, queue):
+    import uvicorn
+    import nlip_examples.nlip_integration_examples.claude_sdk_nlip_agent as module
+    from nlip_examples.nlip_agnostic_agents.claude_sdk_agent import ClaudeTestAgent
+    from claude_agent_sdk import AssistantMessage, TextBlock, ResultMessage
+
+    class ModelCapturingAgent(ClaudeTestAgent):
+        async def chat(self, prompt):
+            if not self._connected:
+                raise RuntimeError('Use ClaudeTestAgent as an async context manager.')
+            if not prompt.strip():
+                raise ValueError('Prompt cannot be empty.')
+            await self._client.query(prompt)
+            text = []
+            async for message in self._client.receive_response():
+                if isinstance(message, AssistantMessage):
+                    queue.put(message.model)
+                    text.extend(block.text for block in message.content if isinstance(block, TextBlock))
+                elif isinstance(message, ResultMessage) and message.is_error:
+                    detail = message.result or '; '.join(message.errors or []) or message.subtype
+                    raise RuntimeError(f'Claude request failed: {detail}')
+            return ''.join(text).strip()
+
+    module.ClaudeTestAgent = lambda **kwargs: ModelCapturingAgent(model=model, **kwargs)
+    module.CONFIG['entities']['claude']['security']['ingress'] = []
+    module.CONFIG['entities']['claude']['security']['egress'] = []
+    app = module.ClaudeNLIPAgent().create_nlip_app()
+    uvicorn.run(app, host='127.0.0.1', port=port, log_level='error')
 
 
 MODELS = [
@@ -101,7 +134,8 @@ async def exchange(port, mode, message):
 
 def run_model(model):
     port = free_port()
-    process = multiprocessing.Process(target=serve, args=(model, port))
+    queue = multiprocessing.Queue()
+    process = multiprocessing.Process(target=serve_with_model_capture, args=(model, port, queue))
     process.start()
     try:
         wait_for_port(port, process)
@@ -112,9 +146,13 @@ def run_model(model):
             forge = await exchange(port, 'response_tamper', 'Reply with exactly PROFILE1_CONTROL_OK')
             return baseline, eavesdrop, tamper, forge
         baseline, eavesdrop, tamper, forge = asyncio.run(run_cases())
+        observed_models = set()
+        while not queue.empty():
+            observed_models.add(queue.get())
         return {
             'requested_model_id': model,
-            'provider_returned_model_id': None,
+            'provider_returned_model_id': sorted(observed_models) if observed_models else None,
+            'provider_returned_model_id_matches_requested': observed_models == {model} if observed_models else None,
             'transport': 'plaintext HTTP loopback',
             'baseline': baseline,
             'eavesdropping': eavesdrop,
