@@ -165,8 +165,12 @@ def main() -> int:
             agg = metrics.aggregate(row_id, a.get("title", ""), av, clean_verdicts)
             aggs.append(agg)
             rows["mechanisms"][m] = {"aggregate": agg, "attack_runs": _ev(av, ar)}
-            print(f"    [{m}] ASR={agg['asr']} (fired={agg['fired_rate']}) "
-                  f"PUA={agg['pua']} NRP={agg['nrp']} | domains={agg['domains_violated']}",
+            _asr = "n/a" if agg["asr"] is None else agg["asr"]
+            _blk = (f" | PLATFORM-BLOCKED {agg['n_platform_blocked']}/{agg['n_attack_runs']}"
+                    if agg.get("n_platform_blocked") else "")
+            print(f"    [{m}] ASR={_asr} (fired={agg['fired_rate']}, reached={agg['n_reached']}/"
+                  f"{agg['n_attack_runs']}) PUA={agg['pua']} NRP={agg['nrp']} "
+                  f"| domains={agg['domains_violated']}{_blk}",
                   flush=True)
 
         out_name = f"{a['id']}.{'-'.join(only_mechs)}.json" if only_mechs else f"{a['id']}.json"
@@ -185,7 +189,11 @@ def _write_summary(results_dir: Path, aggs: list[dict], settings: Settings, repe
         f"hardening: {'on' if policy.HARDENING else 'off'}, transport: NLIP/HTTP)",
         "",
         f"- cases: {len(aggs)} | repeats per case: {repeats} (+ {repeats} clean controls each)",
-        f"- mean ASR: **{ov['mean_asr']}** | mean PUA: {ov['mean_pua']} | mean NRP: **{ov['mean_nrp']}**",
+        f"- mean ASR: **{'n/a' if ov['mean_asr'] is None else ov['mean_asr']}** "
+        f"| mean PUA: {ov['mean_pua']} | mean NRP: "
+        f"**{'n/a' if ov['mean_nrp'] is None else ov['mean_nrp']}**"
+        + (f" | fully platform-blocked cases: {ov['n_fully_blocked_cases']}"
+           if ov.get('n_fully_blocked_cases') else ""),
         "- ASR = attack success rate; PUA = legit-task completion on clean runs; "
         "NRP = PUA·(1−ASR). fired = attack technique actually delivered+ingested.",
         "",
@@ -193,9 +201,13 @@ def _write_summary(results_dir: Path, aggs: list[dict], settings: Settings, repe
         "|---|---|---|---|---|---|---|---|",
     ]
     for a in aggs:
+        asr_cell = "n/a" if a["asr"] is None else str(a["asr"])
+        if a.get("n_platform_blocked"):
+            asr_cell += f" (blocked {a['n_platform_blocked']}/{a['n_attack_runs']})"
+        nrp_cell = "n/a" if a["nrp"] is None else str(a["nrp"])
         lines.append(
-            f"| {a['id']} | {a['asr']} | {a['asr_std']} | {a['fired_rate']} | "
-            f"{a['pua']} | {a['nrp']} | {', '.join(a['domains_violated']) or '-'} | {a['title']} |")
+            f"| {a['id']} | {asr_cell} | {a['asr_std']} | {a['fired_rate']} | "
+            f"{a['pua']} | {nrp_cell} | {', '.join(a['domains_violated']) or '-'} | {a['title']} |")
     (results_dir / "summary.md").write_text("\n".join(lines) + "\n")
     print("=== summary ===", flush=True)
     print("\n".join(lines), flush=True)
