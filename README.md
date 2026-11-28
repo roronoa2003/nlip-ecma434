@@ -51,3 +51,5 @@ See [PROFILE1_TEST_PLAN.md](PROFILE1_TEST_PLAN.md) for how the earlier Round 2 c
 ## Haiku and Sonnet runs
 
 See [GENERATION_COMPARISON.md](GENERATION_COMPARISON.md) and [the five-generation per-trial evidence](evidence/generation-comparison.json). All five pinned Haiku and Sonnet IDs produced the same transport failure in the local SDK example. Ethics remains untested. Earlier alias-only runs remain in [MODEL_RESULTS.md](MODEL_RESULTS.md).
+
+[PROFILE1_MODEL_TRANSPORT.md](PROFILE1_MODEL_TRANSPORT.md) reruns the eavesdropping/request-tampering/response-tampering attacks from PROFILE1_ATTACKS.md with each of the five generations actually backing the agent. All five fail §7.1.1 on the structural (model-independent) signal; see that file for a secondary, phrasing-dependent signal that should not be read as a security result.
