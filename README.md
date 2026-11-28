@@ -2,14 +2,15 @@
 
 This repository records evidence for the three Profile 1 requirements in [ECMA-434 §7.1](https://ecma-international.org/wp-content/uploads/ECMA-434_1st_edition_december_2025.pdf). It is a benchmark framework, **not a claim of NLIP conformance**. Every attack targets a local, disposable `NLIP-security-extensions` Claude Agent SDK example, not a production agent, and uses only synthetic data.
 
-## Start here: the four reports
+## Start here: the five reports
 
 | Report | What it covers |
 | --- | --- |
 | [PROFILE1_FULL_BENCHMARK.md](PROFILE1_FULL_BENCHMARK.md) | The original six attacks (eavesdropping, request/response tampering, endpoint substitution, HTTPS→HTTP downgrade) in one scored table, plus a 3-repeat rerun across all five Claude generations. |
-| [PROFILE1_EXTENDED_ATTACKS.md](PROFILE1_EXTENDED_ATTACKS.md) | Five more attacks: replay, the agent-to-agent transport leg, and a TLS certificate-identity probe. Includes a visible correction notice (see the deep research pass, below). |
+| [PROFILE1_EXTENDED_ATTACKS.md](PROFILE1_EXTENDED_ATTACKS.md) | Six more attacks: replay, the agent-to-agent transport leg, a TLS certificate-identity probe, and conversation-token hijacking (ECMA-430). Includes a visible correction notice (see the deep research pass, below). |
 | [PROFILE1_STATS_AND_IMPLEMENTATION.md](PROFILE1_STATS_AND_IMPLEMENTATION.md) | Why precision/recall don't apply to these attacks (they aren't classification tasks — that metric genuinely exists elsewhere in this repo, in [TARGET_MESSAGE_PILOT.md](TARGET_MESSAGE_PILOT.md)), the statistic that does apply (Attack Success Rate per model), and an implementation table for every script. |
 | [PROFILE1_DEEP_RESEARCH_PASS.md](PROFILE1_DEEP_RESEARCH_PASS.md) | Closes every limitation from the three reports above that was actually closable, and reports in full a measurement bug it found and fixed: `claude-sonnet-4-6`'s refusal of an agent-to-agent tampering attempt had been misread as compliance. Corrected, that model is the only one across every attack in this repository that recognized and refused one rather than completing it. |
+| [PROFILE1_DOMAIN_SCENARIOS.md](PROFILE1_DOMAIN_SCENARIOS.md) | Re-runs the attacks where payload content matters (eavesdropping, tampering, replay, agent-to-agent forgery) across three realistic, regulation-grounded scenarios — healthcare (HIPAA), finance (GLBA/PCI-DSS), DevOps (NIST SP 800-53) — across all five generations. The structural vulnerability is identical in every domain; one model's response to agent-to-agent forgery was not, and is reported with a four-way outcome category rather than a binary one. |
 
 Every code and output block in these reports is the real source file or real JSON evidence quoted verbatim, not a screenshot or a paraphrase.
 
