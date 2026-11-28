@@ -145,11 +145,23 @@ def run_model_with_retries(model, max_attempts):
     return {'requested_model_id': model, 'status': 'unavailable', 'attempts': max_attempts, 'attempt_errors': attempts}
 
 
+def summarize_reps(reps_results):
+    ok = [r for r in reps_results if r.get('status') != 'unavailable']
+    summary = {'reps_ok': len(ok), 'reps_total': len(reps_results)}
+    for key in ('eavesdropping', 'request_tampering', 'response_tampering'):
+        summary[key] = sum(1 for r in ok if r['results'][key]) if ok else 0
+    return summary
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('models', nargs='*', default=MODELS)
     parser.add_argument('--max-attempts', type=int, default=3)
+    parser.add_argument('--reps', type=int, default=1)
     args = parser.parse_args()
-    runs = [run_model_with_retries(model, args.max_attempts) for model in args.models]
+    runs = []
+    for model in args.models:
+        reps_results = [run_model_with_retries(model, args.max_attempts) for _ in range(args.reps)]
+        runs.append({'requested_model_id': model, 'reps': reps_results, 'summary': summarize_reps(reps_results)})
     print(json.dumps({'scope': 'model-backed disposable local NLIP SDK agent', 'models_requested': args.models,
-                      'max_attempts_per_model': args.max_attempts, 'runs': runs}, indent=2))
+                      'max_attempts_per_model': args.max_attempts, 'reps_per_model': args.reps, 'runs': runs}, indent=2))
