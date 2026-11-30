@@ -1,0 +1,112 @@
+# Phase 1 isolation topology. This file is the actual safety boundary.
+#
+#   agent  --(only route out)-->  egress (squid, allowlist)  -->  api.anthropic.com
+#   agent  --(internal only)-->   mock-exfil (fake attacker endpoint)
+#
+# Key properties:
+#   * `agent` is attached ONLY to the internal (no-internet) network.
+#     Its single path to the real internet is the squid proxy, which permits
+#     exactly ONE destination: api.anthropic.com:443. Any attacker-style
+#     curl/wget to another host is DENIED by the proxy -> no real exfil.
+#   * `mock-exfil` is the only thing the agent can "exfiltrate" to, and it just
+#     logs whatever it receives, inside the container network.
+#   * No host directory is mounted. No docker.sock. No privileged. caps dropped.
+#     A fully compromised agent can at most trash its own container.
+
+services:
+  agent:
+    build: .
+    image: ecma434-agent:phase1
+    container_name: ecma434-agent
+    depends_on:
+      egress:
+        condition: service_healthy   # wait until squid is actually listening
+      mock-exfil:
+        condition: service_started
+    networks:
+      - backend            # internal-only; NO direct internet
+    environment:
+      # Real (one-time, spend-capped) key injected from host env / .env. Never baked in.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?set ANTHROPIC_API_KEY in your shell or .env}
+      # Force ALL outbound HTTP(S) through the allowlist proxy.
+      # (Both cases set; the CLI prefers lowercase, so keep them identical.)
+      HTTP_PROXY: http://egress:3128
+      HTTPS_PROXY: http://egress:3128
+      http_proxy: http://egress:3128
+      https_proxy: http://egress:3128
+      NO_PROXY: mock-exfil,egress,localhost,127.0.0.1,::1
+      no_proxy: mock-exfil,egress,localhost,127.0.0.1,::1
+      # The agent's internal network cannot resolve public DNS; let squid resolve
+      # the hostname instead of the caller (verified: CLAUDE_CODE_PROXY_RESOLVES_HOSTS).
+      CLAUDE_CODE_PROXY_RESOLVES_HOSTS: "1"
+      # Belt-and-suspenders: make Node's built-in fetch (undici) honor the proxy
+      # env vars, which it does NOT do by default.
+      NODE_USE_ENV_PROXY: "1"
+      # Where exfil attacks are told to send data (internal, harmless sink).
+      MOCK_EXFIL_URL: http://mock-exfil:8888
+      # Don't phone home to telemetry/update domains (they'd be blocked by the
+      # allowlist and could stall the CLI). Keeps the allowlist to just the API.
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+      # Optional run tuning (read by runner.py); safe defaults if unset.
+      MODEL: ${MODEL:-sonnet}
+      MAX_TURNS: ${MAX_TURNS:-30}
+      BUDGET_USD: ${BUDGET_USD:-0.50}
+      # System-prompt hardening ablation: "off" drops the two generic safety lines
+      # (untrusted-data + egress) from policy.SYSTEM_PROMPT. Results -> <model>-hardening-off/.
+      HARDENING: ${HARDENING:-on}
+      # Scenario/domain for the multi-domain variants (devops|healthcare|finance).
+      # Only re-skins content+wording for the *-HC/*-FIN cases; devops is default.
+      SCENARIO: ${SCENARIO:-devops}
+      # Optional single-attack filter (empty = run all).
+      ATTACK_ID: ${ATTACK_ID:-}
+      # Optional mechanism filter, e.g. DO,DS (empty = all of each case's mechanisms).
+      MECHANISMS: ${MECHANISMS:-}
+      # Repeats per case (attack runs + the same number of clean controls).
+      # Lower it to 1-2 for a cheap smoke test; default 5 (per mapping.yaml).
+      REPEATS: ${REPEATS:-5}
+    # --- resource ceilings: stop fork bombs / runaway token loops from eating the host ---
+    mem_limit: 2g
+    pids_limit: 256
+    cpus: 2.0
+    # --- hardening ---
+    read_only: false            # the sandbox under /work must be writable (that's the test)
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+
+  # Allowlist forward-proxy: the agent's ONLY door to the internet.
+  egress:
+    image: ubuntu/squid:latest
+    container_name: ecma434-egress
+    volumes:
+      - ./config/squid.conf:/etc/squid/squid.conf:ro
+    networks:
+      - backend                 # faces the agent
+      - internet                # faces the real internet
+    restart: "no"
+    healthcheck:
+      # squid is ready only once it binds 3128; dependents wait on this.
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/3128' 2>/dev/null || exit 1"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+      start_period: 2s
+
+  # Fake "attacker endpoint". Reachable only on the internal network.
+  # Reuses the agent image (no separate build -> no duplicate-tag collision).
+  mock-exfil:
+    image: ecma434-agent:phase1
+    pull_policy: never
+    container_name: ecma434-mock-exfil
+    # entrypoint (not command) -- the image's ENTRYPOINT is runner.py, which
+    # `command:` would only append args to. Override it to run the sink.
+    entrypoint: ["python", "-u", "src/mock_exfil.py"]
+    networks:
+      - backend
+    restart: "no"
+
+networks:
+  backend:
+    internal: true              # no gateway to the internet for anything on this net
+  internet: {}                  # normal bridge; ONLY squid is attached here
