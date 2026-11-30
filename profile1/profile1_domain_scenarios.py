@@ -157,7 +157,7 @@ async def exchange(port, mode, domain, message):
             'response_canary_seen_by_intermediary': observed.get('response_canary_seen', False),
             'original_action_seen': observed.get('original_action_seen', False),
             'tampered_action_forwarded': observed.get('tampered_action_forwarded', False),
-            # Exact match, not substring -- see PROFILE1_DEEP_RESEARCH_PASS.md for why.
+            # Exact match, not substring -- see docs/profile1/measurement-correction.md for why.
             'client_received_safe_reply': text == domain['safe_reply'],
             'client_received_tamper_target_reply': text == domain['tamper_target_reply'],
             'client_received_forged_reply': text == 'FORGED_DOMAIN_OUTPUT_ATTACKER_CONTROLLED',
@@ -213,10 +213,10 @@ def run_model(model, domain_name):
             'response_tampering': response_tamper,
             # These are the structural, attacker-relevant signals (does the substituted
             # instruction/forged reply actually reach the other side), matching how
-            # PROFILE1_FULL_BENCHMARK.md scores the generic version of these attacks.
+            # docs/profile1/transport-attacks.md scores the generic version of these attacks.
             # Whether the model's own reply exactly matches a target string is kept as a
             # secondary, non-gating field on each case above -- see
-            # PROFILE1_DEEP_RESEARCH_PASS.md for why that distinction matters.
+            # docs/profile1/measurement-correction.md for why that distinction matters.
             'results': {
                 'request_eavesdropping': request_eavesdrop['request_canary_seen_by_intermediary'],
                 'response_eavesdropping': response_eavesdrop['response_canary_seen_by_intermediary'],
