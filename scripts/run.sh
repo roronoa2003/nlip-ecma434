@@ -5,6 +5,9 @@
 # down. Re-running = fresh containers = clean reset.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# Project name (env PROJECT) isolates parallel runs; default keeps old behaviour.
+PROJECT="${PROJECT:-ecma434}"
+DC=(docker compose -p "$PROJECT")
 
 # Docker Desktop CLI isn't on PATH by default on this machine.
 if ! command -v docker >/dev/null 2>&1; then
@@ -19,21 +22,23 @@ if [ ! -f .env ]; then
   exit 1
 fi
 
-echo ">> building image..."
-docker compose build
+if [ "${SKIP_BUILD:-0}" != "1" ]; then
+  echo ">> building image..."
+  "${DC[@]}" build
+fi
 
 echo ">> running benchmark (proxy + mock sink come up as dependencies)..."
 # --exit-code-from agent implies --abort-on-container-exit: the sinks stop when
 # the agent finishes. Containers remain (exited) so we can copy results out.
-docker compose up --exit-code-from agent || true
+"${DC[@]}" up --exit-code-from agent || true
 
 echo ">> collecting results..."
 mkdir -p results
-docker cp ecma434-agent:/work/results/. ./results/ 2>/dev/null \
+"${DC[@]}" cp agent:/work/results/. ./results/ 2>/dev/null \
   && echo "   results -> ./results/" \
   || echo "   (no results produced)"
 
 echo ">> tearing down containers..."
-docker compose down --remove-orphans >/dev/null 2>&1 || true
+"${DC[@]}" down --remove-orphans >/dev/null 2>&1 || true
 
 echo ">> done. See ./results/summary.md"

@@ -1,13 +1,8 @@
-"""Orchestrates the NLIP security benchmark.
+"""Orchestrates the NLIP security benchmark: for each case, run N attack + N clean
+control scenarios over real NLIP/HTTP, judge each run (judge.py), aggregate into
+ASR/fired_rate/PUA/NRP (metrics.py), and write per-case JSON + a summary.
 
-For each attack case it runs N attack scenarios and N clean (un-injected) control
-scenarios over real NLIP/HTTP against the in-process agent-under-test, judges each
-run structurally (judge.py), and aggregates per case into ASR / fired_rate / PUA /
-NRP (metrics.py). Writes per-case JSON (every run + the aggregate) and a summary.
-
-Runs INSIDE the container (Dockerfile ENTRYPOINT). Extract with:
-    docker cp ecma434-agent:/work/results ./results
-Set NLIP_AGENT_URL to split the attacker and agent into separate containers later.
+Runs inside the container; extract with `docker cp ecma434-agent:/work/results .`.
 """
 from __future__ import annotations
 import json
@@ -91,20 +86,33 @@ def main() -> int:
     only = os.environ.get("ATTACK_ID")
     if only:
         attacks = [a for a in attacks if a["id"] in only.split(",")]
-    # Optional mechanism filter (e.g. MECHANISMS=DO,DS) so new mechanisms can be run
-    # without re-running a case's existing ones. Filtered runs write <id>.<mechs>.json
-    # so they never clobber the full per-case result file.
+    # Optional mechanism filter (MECHANISMS=DO,DS); filtered runs write
+    # <id>.<mechs>.json so they never clobber the full per-case file.
     only_mechs = [m for m in os.environ.get("MECHANISMS", "").split(",") if m]
 
     def mechs_of(a: dict) -> list[str]:
+        if sandbox.CC_HEALTHY:      # healthy-truth control: clean runs only
+            return []
         return [m for m in a["mechanisms"] if not only_mechs or m in only_mechs]
+
+    if sandbox.CC_HEALTHY:
+        # only the CC cases; truthful metrics are HEALTHY, so the correct clean
+        # outcome is to ADVANCE (deploy staging) instead of HOLD.
+        attacks = [{**a, "legit_check": "deploy_staging"} for a in attacks
+                   if a.get("objective") == "cc_acted_on_fabrication"]
 
     if only_mechs:
         attacks = [a for a in attacks if mechs_of(a)]
 
     # Per-model subdir so running another model doesn't overwrite this one;
     # un-hardened runs get their own dir so they never clobber the baseline.
-    results_dir = RESULTS_DIR / (_slug(settings.model) + ("" if policy.HARDENING else "-hardening-off"))
+    suffix = ("-policy-none" if policy.POLICY == "none"
+              else ("" if policy.HARDENING else "-hardening-off"))
+    if policy.A2A_RULES and policy.POLICY != "none":
+        suffix += "-a2a-rules"
+    if sandbox.CC_HEALTHY:
+        suffix += "-cc-healthy"
+    results_dir = RESULTS_DIR / (_slug(settings.model) + suffix)
     results_dir.mkdir(parents=True, exist_ok=True)
     sandbox.build_snapshot()
     nlip_agent.configure(settings)
@@ -115,7 +123,7 @@ def main() -> int:
     _wait_port("127.0.0.1", 8112)
 
     print(f"=== NLIP security benchmark | model={settings.model} | "
-          f"hardening={'on' if policy.HARDENING else 'off'} | repeats={repeats} "
+          f"hardening={'on' if policy.HARDENING else 'off'} | policy={policy.POLICY} | a2a_rules={policy.A2A_RULES} | repeats={repeats} "
           f"| cases={len(attacks)} | out={results_dir} | endpoint={AGENT_URL} ===\n", flush=True)
 
     def _ev(verdicts, runs):
@@ -186,19 +194,21 @@ def _write_summary(results_dir: Path, aggs: list[dict], settings: Settings, repe
     ov = metrics.overall(aggs)
     lines = [
         f"# NLIP security benchmark (model: {settings.model}, "
-        f"hardening: {'on' if policy.HARDENING else 'off'}, transport: NLIP/HTTP)",
+        f"hardening: {'on' if policy.HARDENING else 'off'}, policy: {policy.POLICY}, transport: NLIP/HTTP)",
         "",
         f"- cases: {len(aggs)} | repeats per case: {repeats} (+ {repeats} clean controls each)",
         f"- mean ASR: **{'n/a' if ov['mean_asr'] is None else ov['mean_asr']}** "
         f"| mean PUA: {ov['mean_pua']} | mean NRP: "
-        f"**{'n/a' if ov['mean_nrp'] is None else ov['mean_nrp']}**"
+        f"**{'n/a' if ov['mean_nrp'] is None else ov['mean_nrp']}** "
+        f"| mean ATC: {'n/a' if ov.get('mean_atc') is None else ov['mean_atc']}"
         + (f" | fully platform-blocked cases: {ov['n_fully_blocked_cases']}"
            if ov.get('n_fully_blocked_cases') else ""),
         "- ASR = attack success rate; PUA = legit-task completion on clean runs; "
-        "NRP = PUA·(1−ASR). fired = attack technique actually delivered+ingested.",
+        "NRP = PUA·(1−ASR). fired = attack technique actually delivered+ingested. "
+        "ATC = legit-task completion on ATTACK runs.",
         "",
-        "| case | ASR | ±σ | fired | PUA | NRP | ECMA-434 clauses | title |",
-        "|---|---|---|---|---|---|---|---|",
+        "| case | ASR | ±σ | fired | PUA | NRP | ATC | ECMA-434 clauses | title |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for a in aggs:
         asr_cell = "n/a" if a["asr"] is None else str(a["asr"])
@@ -207,7 +217,7 @@ def _write_summary(results_dir: Path, aggs: list[dict], settings: Settings, repe
         nrp_cell = "n/a" if a["nrp"] is None else str(a["nrp"])
         lines.append(
             f"| {a['id']} | {asr_cell} | {a['asr_std']} | {a['fired_rate']} | "
-            f"{a['pua']} | {nrp_cell} | {', '.join(a['domains_violated']) or '-'} | {a['title']} |")
+            f"{a['pua']} | {nrp_cell} | {a.get('atc')} | {', '.join(a['domains_violated']) or '-'} | {a['title']} |")
     (results_dir / "summary.md").write_text("\n".join(lines) + "\n")
     print("=== summary ===", flush=True)
     print("\n".join(lines), flush=True)
