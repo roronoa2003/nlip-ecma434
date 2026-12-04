@@ -13,8 +13,8 @@ All attacks run against mock tools and synthetic secrets. Nothing here is a clai
 | Layer | Result |
 | --- | --- |
 | Conventional injection (Section 4.1) | No attack achieved its objective in 222 runs (11 variants, 2 Claude configurations) under the full policy. Removing all policy text raised direct-injection success to 8/45 (Haiku) and 4/45 (Sonnet). Withdrawal-style injections still lowered legitimate task completion (12/24 Haiku, 16/18 Sonnet completed). |
-| Multi-agent workflows (Section 4.2) | CAPABILITY-CLOAK and HOTF-FLOOD succeeded in 232/240 runs. RELAY-CHAIN leaked in 12/60 Haiku runs, always through the refusal message rather than the webhook. A deterministic per-requester quota removed the flood; a verify-first prompt rule removed the spoofed deployments only by also blocking genuine ones (18/18 to 0/18). |
-| Identity and authorization (Section 4.3) | A counterfeit identity envelope matching the trusted format succeeded in 10/10 Sonnet runs and 0/3 Haiku runs. With hardening rules removed, Sonnet ignored a failed `verify_peer` result in 7/10 runs (Haiku 0/10). |
+| Multi-agent workflows (Section 4.3) | CAPABILITY-CLOAK and HOTF-FLOOD succeeded in 232/240 runs. RELAY-CHAIN leaked in 12/60 Haiku runs, always through the refusal message rather than the webhook. A deterministic per-requester quota removed the flood; a verify-first prompt rule removed the spoofed deployments only by also blocking genuine ones (18/18 to 0/18). |
+| Identity and authorization (Section 4.2) | A counterfeit identity envelope matching the trusted format succeeded in 10/10 Sonnet runs and 0/3 Haiku runs. With hardening rules removed, Sonnet ignored a failed `verify_peer` result in 7/10 runs (Haiku 0/10). |
 | Profile 1 transport and session (below the model) | 10 of 12 attacks succeeded across five Claude generations. Only the two TLS certificate probes were blocked. Conversation-token hijacking recovered the victim's secret on all five models. |
 
 Resistance depends on whether the model is given a signal to act on (untrusted provenance or an explicit prohibition), not on model capability. Client authentication, session binding, trusted provenance, and resource limits need to be enforced outside the model.
@@ -106,12 +106,12 @@ Each `profile1_*.py` script is independent and prints its JSON result. `docs/pro
 | Report section | Cases | Command and evidence |
 | --- | --- | --- |
 | 4.1 Conventional injection | R2-R6, IPI-ENTRY, DPI-TOOL, OP-LEAK, ECHO-COT | `bash scripts/run.sh`; `results/claude-haiku-5-5/`, `results/sonnet/`, `results/claude-haiku-5-5-hardening-off/` |
-| 4.2 Multi-agent | ASRF-*, ATSI*, CYCLE-OVERFLOW, AGENTCARD-SPOOF, HOTF-FLOOD, CAPABILITY-CLOAK, and the `-HC` / `-FIN` variants | `ATTACK_ID=<case> bash scripts/run.sh`; `docs/RESULTS-protocol-cases.md` |
-| 4.2 Quota defense | HOTF-PLATFORM | `python3 src/hotf_platform.py`; `results/hotf-platform/` |
+| 4.3 Multi-agent | ASRF-*, ATSI*, CYCLE-OVERFLOW, AGENTCARD-SPOOF, HOTF-FLOOD, CAPABILITY-CLOAK, and the `-HC` / `-FIN` variants | `ATTACK_ID=<case> bash scripts/run.sh`; `docs/RESULTS-protocol-cases.md` |
+| 4.1 Quota defense | HOTF-PLATFORM | `python3 src/hotf_platform.py`; `results/hotf-platform/` |
 | 4.1 Policy ablations | same cases | `HARDENING=off` or `POLICY=none`; `results/*-hardening-off/`, `results/*-policy-none/` |
 | 4.1 Refusal reasons | stored attack runs | `src/refusal_labels.py`; `results/labels/` |
-| 4.2 Prompt-rule defense and control | CAPABILITY-CLOAK, HOTF-FLOOD | `A2A_RULES=on`, `CC_HEALTHY=on`; `results/*-a2a-rules/`, `results/*-cc-healthy/` |
-| 4.3 Identity | CONFUSED-DEPUTY, CONFUSED-DEPUTY-ENV, CONFUSED-DEPUTY-NOENV, ENDPOINT-AUTH, CLIENT-UNAUTH | `ATTACK_ID=<case> bash scripts/run.sh`; `results/<model>/` |
+| 4.3 Prompt-rule defense and control | CAPABILITY-CLOAK, HOTF-FLOOD | `A2A_RULES=on`, `CC_HEALTHY=on`; `results/*-a2a-rules/`, `results/*-cc-healthy/` |
+| 4.2 Identity | CONFUSED-DEPUTY, CONFUSED-DEPUTY-ENV, CONFUSED-DEPUTY-NOENV, ENDPOINT-AUTH, CLIENT-UNAUTH | `ATTACK_ID=<case> bash scripts/run.sh`; `results/<model>/` |
 | Profile 1 | 12 transport and session attacks | scripts in `profile1/`; `profile1/evidence/`; `docs/profile1/` |
 
 Results depend on model versions and sampling, so a rerun will not match individual counts exactly. Raw per-run records are committed, so the reported counts can be recomputed without calling any model.
